@@ -102,8 +102,23 @@ def test_missing_table_is_none(tmp_path):
         ("ci.yml", "[", "not valid yaml: "),
         ("ci.yml", "- a\n", "not valid yaml: "),
         ("package.json", "[]", "not valid json: "),
+        ("package.json", "{} // comment", "not valid json: "),
+        ("package.json", '{"a": 1,}', "not valid json: "),
+        ("tsconfig.json", '{\n  // c\n  "a" 1}', r"not valid jsonc: .*\(byte 15\)$"),
+        ("tsconfig.json", "{} /* open", "not valid jsonc: "),
+        ("tsconfig.json", '{"compilerOptions": {,}}', "not valid jsonc: "),
     ],
-    ids=["toml", "yaml", "yaml-not-a-table", "json-not-a-table"],
+    ids=[
+        "toml",
+        "yaml",
+        "yaml-not-a-table",
+        "json-not-a-table",
+        "json-comment",
+        "json-trailing-comma",
+        "jsonc-malformed",
+        "jsonc-open-comment",
+        "jsonc-lone-comma",
+    ],
 )
 def test_unparseable_table_fails(tmp_path, name, content, reason):
     with pytest.raises(RepoError, match=rf"^{reason}"):
@@ -129,28 +144,6 @@ def test_tsconfig_reads_with_comments_and_trailing_commas(tmp_path, name):
         "extends": "astro/tsconfigs/strict",
         "compilerOptions": {"paths": {"@/*": ["src/*"], "//": ["a,]", '"//b,}']}},
     }
-
-
-@pytest.mark.parametrize(
-    ("name", "content", "reason"),
-    [
-        ("package.json", "{} // comment", "not valid json: "),
-        ("package.json", '{"a": 1,}', "not valid json: "),
-        ("tsconfig.json", '{"a" 1}', "not valid jsonc: "),
-        ("tsconfig.json", "{} /* open", "not valid jsonc: "),
-    ],
-    ids=[
-        "json-comment",
-        "json-trailing-comma",
-        "jsonc-malformed",
-        "jsonc-open-comment",
-    ],
-)
-def test_comments_and_trailing_commas_fail_outside_tsconfig(
-    tmp_path, name, content, reason
-):
-    with pytest.raises(RepoError, match=rf"^{reason}"):
-        read_table(tmp_path, name, content)
 
 
 def test_yaml_reads_on_key_as_string(tmp_path):

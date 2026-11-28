@@ -12,6 +12,7 @@ from exemplar.pacts import Parsed
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from pathlib import PurePath
 
     from exemplar.pacts import Table
 
@@ -24,6 +25,12 @@ FORMATS: Mapping[str, Format] = {
     ".yml": "yaml",
     ".json": "json",
 }
+
+
+# The format of the file at `path`, whose suffix is in `FORMATS`.
+def format_of(path: PurePath) -> Format:
+    # TypeScript reads comments and trailing commas in its own config files.
+    return "jsonc" if path.match("tsconfig*.json") else FORMATS[path.suffix]
 
 
 # `text` parsed as `format_`; `msgspec.DecodeError` unless it is a table.
@@ -41,11 +48,12 @@ def decode(text: str, format_: Format) -> Table:
 
 _STRING = r'"(?:\\.|[^"\\])*"'
 _COMMENT = re.compile(rf"{_STRING}|//[^\n]*|/\*.*?\*/", re.DOTALL)
-_TRAILING_COMMA = re.compile(rf"{_STRING}|,(?=\s*[}}\]])")
+_TRAILING_COMMA = re.compile(rf"{_STRING}|[{{\[,]\s*,|,(?=\s*[}}\]])")
 
 
 # `text` with each comment and trailing comma blanked, as TypeScript reads a
 # `tsconfig.json`. Strings match first: `"@/*"` and `"//"` hold no comment.
+# A comma right after `{`, `[` or `,` trails no entry, so it stays and fails.
 # Blanks keep ASCII text at the byte offset a decode error reports.
 def _strip_jsonc(text: str) -> str:
     for pattern in (_COMMENT, _TRAILING_COMMA):
@@ -54,8 +62,10 @@ def _strip_jsonc(text: str) -> str:
 
 
 def _blank(match: re.Match[str]) -> str:
-    token = match.string[match.start() : match.end()]
-    return token if token.startswith('"') else re.sub(r"[^\n]", " ", token)
+    found = match.string[match.start() : match.end()]
+    if found == "," or found.startswith("/"):
+        return re.sub(r"[^\n]", " ", found)
+    return found
 
 
 # What `yaml.load` does, written out: ruff cannot tell `_YamlLoader` is safe.

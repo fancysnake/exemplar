@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import msgspec
 
 from exemplar.links.files import read_text
-from exemplar.links.formats import FORMATS, decode
+from exemplar.links.formats import decode, format_of
 from exemplar.pacts import RepoError, RepoRepositoryProtocol
 
 if TYPE_CHECKING:
@@ -25,8 +25,7 @@ class FilesystemRepoRepository(RepoRepositoryProtocol):
         if (text := self.read(path)) is None:
             return None
         # Only fragment bits ask for a table, and their paths end in a format.
-        # TypeScript reads comments and trailing commas in its own config files.
-        format_ = "jsonc" if path.match("tsconfig*.json") else FORMATS[path.suffix]
+        format_ = format_of(path)
         try:
             return decode(text, format_)
         except msgspec.DecodeError as error:
