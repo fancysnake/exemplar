@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+### Fixed
+
+- A `tsconfig*.json` with comments or trailing commas is read the way
+  TypeScript reads it, not reported as invalid JSON. Other JSON files stay
+  strict.
+
 ## [0.4.0] - 2026-11-28
 
 ### Added
