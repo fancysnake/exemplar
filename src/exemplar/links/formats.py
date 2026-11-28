@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
     from exemplar.pacts import Table
 
-type Format = Literal["toml", "yaml", "json"]
+type Format = Literal["toml", "yaml", "json", "jsonc"]
 
 # Each file suffix that names a format.
 FORMATS: Mapping[str, Format] = {
@@ -35,6 +35,27 @@ def decode(text: str, format_: Format) -> Table:
             return msgspec.convert(_load_yaml(text), type=dict[Parsed, Parsed])
         case "json":
             return msgspec.json.decode(text, type=dict[Parsed, Parsed])
+        case "jsonc":
+            return msgspec.json.decode(_strip_jsonc(text), type=dict[Parsed, Parsed])
+
+
+_STRING = r'"(?:\\.|[^"\\])*"'
+_COMMENT = re.compile(rf"{_STRING}|//[^\n]*|/\*.*?\*/", re.DOTALL)
+_TRAILING_COMMA = re.compile(rf"{_STRING}|,(?=\s*[}}\]])")
+
+
+# `text` with each comment and trailing comma blanked, as TypeScript reads a
+# `tsconfig.json`. Strings match first: `"@/*"` and `"//"` hold no comment.
+# Blanks keep ASCII text at the byte offset a decode error reports.
+def _strip_jsonc(text: str) -> str:
+    for pattern in (_COMMENT, _TRAILING_COMMA):
+        text = pattern.sub(_blank, text)
+    return text
+
+
+def _blank(match: re.Match[str]) -> str:
+    token = match.string[match.start() : match.end()]
+    return token if token.startswith('"') else re.sub(r"[^\n]", " ", token)
 
 
 # What `yaml.load` does, written out: ruff cannot tell `_YamlLoader` is safe.

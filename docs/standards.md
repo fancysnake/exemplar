@@ -335,6 +335,9 @@ A **bit** is a file in the variant, at the path it has in the repository:
   way; the repository's tables may hold more keys. Every item of a fragment
   array must match some item of the repository's array, in any order. Scalars
   must be equal and of the same type, so `true` does not match `1`.
+- A repository's `tsconfig*.json` may hold comments and trailing commas, as
+  TypeScript allows. Its fragments here are strict JSON, like every other
+  JSON file.
 - One exception: in `pyproject.toml`, a string in `project.dependencies`, or
   in an array under `project.optional-dependencies` or `dependency-groups`,
   is a requirement and matches by package name. `mkdocs-material` matches

@@ -25,7 +25,8 @@ class FilesystemRepoRepository(RepoRepositoryProtocol):
         if (text := self.read(path)) is None:
             return None
         # Only fragment bits ask for a table, and their paths end in a format.
-        format_ = FORMATS[path.suffix]
+        # TypeScript reads comments and trailing commas in its own config files.
+        format_ = "jsonc" if path.match("tsconfig*.json") else FORMATS[path.suffix]
         try:
             return decode(text, format_)
         except msgspec.DecodeError as error:
