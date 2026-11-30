@@ -54,9 +54,12 @@ def test_bit_is_read_under_its_root():
 FRAGMENT = {"tool": {"ruff": {"line-length": 88, "select": ["E", "F"]}}}
 
 
-def check_fragment(target, fragment=None, path="pyproject.toml"):
+def check_fragment(target, fragment=None, path="pyproject.toml", *, arrays="unordered"):
     bit = FragmentBit(
-        path=PurePosixPath(path), fragment="ruff.toml", content=fragment or FRAGMENT
+        path=PurePosixPath(path),
+        fragment="ruff.toml",
+        content=fragment or FRAGMENT,
+        arrays=arrays,
     )
     (problem,) = check([target], bit=bit)
     return problem
@@ -114,6 +117,114 @@ def test_array_items_match_as_fragments():
     target = {"repos": [{"repo": "black"}, {"repo": "ruff", "hooks": ["fmt", "check"]}]}
 
     assert check_fragment(target, fragment) is None
+
+
+GROUPS = {"sort": {"groups": ["type", ["builtin", "external"], {"name": "own"}]}}
+
+
+def test_exact_arrays_pass_with_extra_keys():
+    target = {
+        "sort": {
+            "groups": ["type", ["builtin", "external"], {"name": "own", "x": 1}],
+            "order": "asc",
+        }
+    }
+
+    assert check_fragment(target, GROUPS, arrays="exact") is None
+
+
+@pytest.mark.parametrize(
+    ("groups", "mismatch"),
+    [
+        (
+            [{"name": "own"}, ["builtin", "external"], "type"],
+            'sort.groups[0]: expected "type", got {"name":"own"}',
+        ),
+        (
+            ["type", ["external", "builtin"], {"name": "own"}],
+            'sort.groups[1][0]: expected "builtin", got "external"',
+        ),
+        (
+            ["type", ["builtin", "external", "parent"], {"name": "own"}],
+            "sort.groups[1]: expected 2 items, got 3",
+        ),
+        (
+            ["type", ["builtin", "external"], {"name": "own"}, "unknown"],
+            "sort.groups: expected 3 items, got 4",
+        ),
+        (["type", ["builtin", "external"]], "sort.groups: expected 3 items, got 2"),
+        (
+            ["type", "builtin", {"name": "own"}],
+            'sort.groups[1]: expected an array, got "builtin"',
+        ),
+        (
+            ["type", ["builtin", "external"], {"name": "other"}],
+            'sort.groups[2].name: expected "own", got "other"',
+        ),
+    ],
+    ids=[
+        "reordered",
+        "nested-reordered",
+        "nested-extra-item",
+        "extra-item",
+        "missing-item",
+        "not-an-array",
+        "table-item",
+    ],
+)
+def test_exact_arrays_fail_on_order_or_length(groups, mismatch):
+    target = {"sort": {"groups": groups}}
+
+    assert check_fragment(target, GROUPS, arrays="exact") == mismatch
+
+
+RULES = {"rules": [{"group": "all", "types": ["minor", "patch"]}, {"group": None}]}
+
+
+def test_ordered_arrays_pass_with_extra_items_between():
+    target = {
+        "rules": [
+            {"off": True},
+            {"group": "all", "types": ["major", "minor", "digest", "patch"]},
+            {"off": False},
+            {"group": None, "types": ["minor"]},
+        ]
+    }
+
+    assert check_fragment(target, RULES, arrays="ordered") is None
+
+
+@pytest.mark.parametrize(
+    ("rules", "mismatch"),
+    [
+        (
+            [{"group": None}, {"group": "all", "types": ["minor", "patch"]}],
+            'rules: {"group":null} out of order',
+        ),
+        (
+            [{"group": "all", "types": ["minor", "patch"]}],
+            'rules: missing {"group":null}',
+        ),
+        (
+            [{"group": "all", "types": ["patch", "minor"]}, {"group": None}],
+            'rules: missing {"group":"all","types":["minor","patch"]}',
+        ),
+    ],
+    ids=["reordered", "missing-item", "nested-reordered"],
+)
+def test_ordered_arrays_fail_on_order(rules, mismatch):
+    assert check_fragment({"rules": rules}, RULES, arrays="ordered") == mismatch
+
+
+def test_ordered_items_do_not_share_a_target_item():
+    fragment = {"rules": [{"group": "all"}, {"types": ["minor"]}]}
+    target = {"rules": [{"group": "all", "types": ["minor"]}]}
+
+    assert check_fragment(target, fragment) is None
+    assert (
+        check_fragment(target, fragment, arrays="ordered")
+        == 'rules: {"types":["minor"]} out of order'
+    )
 
 
 @pytest.mark.parametrize(

@@ -21,9 +21,16 @@ from exemplar.pacts import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
 
+    from exemplar.pacts import ArrayMatch
+
 _SHARED = "_shared"
 _CATEGORY_TOML = "category.toml"
 _VARIANT_ROOT = PurePosixPath()
+# A fragment named `<name><marker>.<suffix>` matches its arrays that way.
+_ARRAYS: Mapping[str, ArrayMatch] = {
+    ".ordered-arrays": "ordered",
+    ".exact-arrays": "exact",
+}
 
 
 class _CategoryToml(msgspec.Struct, forbid_unknown_fields=True, frozen=True):
@@ -120,7 +127,12 @@ def _fragments(directory: Path, path: PurePosixPath) -> Iterator[FragmentBit]:
         except msgspec.DecodeError as error:
             msg = f"{entry}: not valid {format_}: {error}"
             raise StandardsError(msg) from error
-        yield FragmentBit(path=path, fragment=entry.name, content=content)
+        yield FragmentBit(
+            path=path,
+            fragment=entry.name,
+            content=content,
+            arrays=_ARRAYS.get(Path(entry.stem).suffix, "unordered"),
+        )
 
 
 def _entries(

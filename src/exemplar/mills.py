@@ -29,7 +29,7 @@ from exemplar.specs import EXEMPLAR_TOML, PYPROJECT_TOML
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
 
-    from exemplar.pacts import Bit, Category, Parsed, Table
+    from exemplar.pacts import ArrayMatch, Bit, Category, Parsed, Table
 
 _REPO_ROOT = "."
 
@@ -108,13 +108,16 @@ class BitCheckService:
                 if isinstance(text, _Unread):
                     return text.problem
                 return None if text == content else "differs from the standard"
-            case FragmentBit(content=fragment):
+            case FragmentBit(content=fragment, arrays=arrays):
                 target = _read(self._repo.read_table, path)
                 if isinstance(target, _Unread):
                     return target.problem
-                if bit.path == PYPROJECT_TOML:
-                    return _mismatch(fragment, _named(target), "")
-                return _mismatch(fragment, target, "")
+                return _mismatch(
+                    fragment,
+                    _named(target) if bit.path == PYPROJECT_TOML else target,
+                    "",
+                    arrays=arrays,
+                )
 
 
 class AuditService(AuditServiceProtocol):
@@ -156,38 +159,84 @@ def _bits(category: Category, variant: str) -> tuple[Bit, ...]:
 
 
 # The first key path where the target does not hold the fragment, or `None`.
-# Tables match key by key, extra keys allowed; every item of a fragment array
-# must match some item of the target array, in any order; scalars must be
-# equal and of one type, so `true` is not `1`.
-def _mismatch(fragment: Parsed, target: Parsed, key: str) -> str | None:
+# Tables match key by key, extra keys allowed; arrays match as `arrays` says,
+# at every depth; scalars must be equal and of one type, so `true` is not `1`.
+def _mismatch(
+    fragment: Parsed, target: Parsed, key: str, *, arrays: ArrayMatch
+) -> str | None:
     if _is_table(fragment):
         if not _is_table(target):
             return f"{key}: expected a table, got {_show(target)}"
-        return _table_mismatch(fragment, target, key)
+        return _table_mismatch(fragment, target, key, arrays=arrays)
     if _is_array(fragment):
         if not _is_array(target):
             return f"{key}: expected an array, got {_show(target)}"
-        return _array_mismatch(fragment, target, key)
+        return _ARRAY_MISMATCH[arrays](fragment, target, key)
     if type(fragment) is type(target) and fragment == target:
         return None
     return f"{key}: expected {_show(fragment)}, got {_show(target)}"
 
 
-def _table_mismatch(table: Table, target: Table, key: str) -> str | None:
+def _table_mismatch(
+    table: Table, target: Table, key: str, *, arrays: ArrayMatch
+) -> str | None:
     for name, value in table.items():
         at = f"{key}.{name}" if key else f"{name}"
         if name not in target:
             return f"{at}: missing"
-        if (mismatch := _mismatch(value, target[name], at)) is not None:
+        if (mismatch := _mismatch(value, target[name], at, arrays=arrays)) is not None:
             return mismatch
     return None
 
 
 def _array_mismatch(items: list[Parsed], target: list[Parsed], key: str) -> str | None:
     for item in items:
-        if all(_mismatch(item, other, key) is not None for other in target):
+        if all(
+            _mismatch(item, other, key, arrays="unordered") is not None
+            for other in target
+        ):
             return f"{key}: missing {_show(item)}"
     return None
+
+
+# Each item takes the first target item after the one the item before it
+# took, so no two items share a target item.
+def _ordered_array_mismatch(
+    items: list[Parsed], target: list[Parsed], key: str
+) -> str | None:
+    matches = [
+        [_mismatch(item, other, key, arrays="ordered") is None for other in target]
+        for item in items
+    ]
+    start = 0
+    for item, matched in zip(items, matches, strict=True):
+        if True not in matched[start:]:
+            if True in matched:
+                return f"{key}: {_show(item)} out of order"
+            return f"{key}: missing {_show(item)}"
+        start = matched.index(True, start) + 1
+    return None
+
+
+def _exact_array_mismatch(
+    items: list[Parsed], target: list[Parsed], key: str
+) -> str | None:
+    if len(items) != len(target):
+        return f"{key}: expected {len(items)} items, got {len(target)}"
+    for index, (item, other) in enumerate(zip(items, target, strict=True)):
+        mismatch = _mismatch(item, other, f"{key}[{index}]", arrays="exact")
+        if mismatch is not None:
+            return mismatch
+    return None
+
+
+_ARRAY_MISMATCH: Mapping[
+    ArrayMatch, Callable[[list[Parsed], list[Parsed], str], str | None]
+] = {
+    "unordered": _array_mismatch,
+    "ordered": _ordered_array_mismatch,
+    "exact": _exact_array_mismatch,
+}
 
 
 # A copy of a pyproject.toml with each requirement cut to its package name,

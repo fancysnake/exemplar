@@ -229,6 +229,35 @@ def test_yml_and_yaml_fragments_mix(tmp_path):
     )
 
 
+def test_fragment_name_marks_how_its_arrays_match(tmp_path):
+    write(tmp_path / "lint/oxlint/.oxfmtrc.json/imports.exact-arrays.json", "{}")
+    write(tmp_path / "lint/oxlint/.oxfmtrc.json/rules.ordered-arrays.json", "{}")
+    write(tmp_path / "lint/oxlint/.oxfmtrc.json/width.json", "{}")
+
+    standards = FilesystemStandardsRepository(tmp_path).read()
+
+    assert standards["lint"].variants["oxlint"].bits == (
+        FragmentBit(
+            path=PurePosixPath(".oxfmtrc.json"),
+            fragment="imports.exact-arrays.json",
+            content={},
+            arrays="exact",
+        ),
+        FragmentBit(
+            path=PurePosixPath(".oxfmtrc.json"),
+            fragment="rules.ordered-arrays.json",
+            content={},
+            arrays="ordered",
+        ),
+        FragmentBit(
+            path=PurePosixPath(".oxfmtrc.json"),
+            fragment="width.json",
+            content={},
+            arrays="unordered",
+        ),
+    )
+
+
 def test_empty_fragment_directory_fails(tmp_path):
     write(tmp_path / "lint/ruff/ruff.toml")
     (tmp_path / "lint/ruff/pyproject.toml").mkdir()
