@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+### Changed
+
+- `docs` standard, `mkdocs-mise` variant: `mise.toml` must hold
+  `pipx:mkdocs-material` as the tool, installed by pipx with
+  `--include-deps`, not `pipx:mkdocs` with a uv argument. The repository adds
+  the version, so Renovate updates mkdocs-material. The `site:material` task
+  and the `site:build` and `site:dev` dependencies on it are no longer
+  required.
+
 ### Fixed
 
 - A `tsconfig*.json` with comments or trailing commas is read the way

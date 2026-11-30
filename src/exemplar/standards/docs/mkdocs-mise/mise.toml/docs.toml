@@ -1,2 +1,2 @@
 [tools]
-"pipx:mkdocs" = { uvx_args = "--with mkdocs-material" }
+"pipx:mkdocs-material" = { uvx = false, pipx_args = "--include-deps" }

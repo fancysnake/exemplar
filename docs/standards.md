@@ -80,21 +80,14 @@ For a repository without a `pyproject.toml`. `mise.toml` must contain:
 --8<-- "standards/docs/mkdocs-mise/mise.toml/docs.toml"
 ```
 
-mise installs mkdocs through `uvx` only when uv is installed, so `[tools]`
-must also list `uv`. The check does not look for it: a fragment cannot require
-a tool without also pinning its version.
+The repository adds the `version` to that entry, and Renovate updates it.
 
-`mise.toml` must also contain:
-
-```toml
---8<-- "standards/docs/mkdocs-mise/mise.toml/site.toml"
-```
-
-mise keeps one install of each mkdocs version for the whole machine. When
-another project installed that version without mkdocs-material, mise reuses
-the install and the theme is missing. `site:material` then stops `site:build`
-and `site:dev` with the command that repairs the install. Each repository
-writes its own `run` for those two tasks.
+pipx installs the tool, so `[tools]` must also list `pipx`. The check does not
+look for it: a fragment cannot require a tool without also pinning its
+version. `--include-deps` is there because the `mkdocs` command belongs to a
+dependency of mkdocs-material, and pipx exposes it only on request. `uvx =
+false` is there because mise prefers uv where uv is installed, and uv installs
+no tool whose own package has no command.
 
 ## framework
 
