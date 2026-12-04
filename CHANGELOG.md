@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+### Added
+
+- A fragment's name may pin the order of its arrays. In
+  `<name>.ordered-arrays.<suffix>`, the repository's array must hold the
+  fragment's items in the fragment's order, and may hold more. In
+  `<name>.exact-arrays.<suffix>`, it must hold the same items in the same
+  order, and no more.
+
 ### Changed
+
+- `lint` standard, `oxlint` variant: the `.oxfmtrc.json` import groups must
+  be in the standard's order, with no group merged, added or extended. The
+  checklist item is now `.oxfmtrc.json ⊇ imports.exact-arrays.json`.
+- `renovate` standard: the 0.x rule in `packageRules` must come after the
+  rule that groups the non-major updates, as Renovate needs. Each
+  `matchUpdateTypes` in the two rules must be in the standard's order. The
+  checklist item is now `renovate.json ⊇ groups.ordered-arrays.json`.
 
 - `docs` standard, `mkdocs-mise` variant: `mise.toml` must hold
   `pipx:mkdocs-material` as the tool, installed by pipx with

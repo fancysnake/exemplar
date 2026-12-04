@@ -179,11 +179,11 @@ Optional. The linter the repository runs.
 oxlint with its formatter, oxfmt. `.oxfmtrc.json` must contain:
 
 ```json
---8<-- "standards/lint/oxlint/.oxfmtrc.json/imports.json"
+--8<-- "standards/lint/oxlint/.oxfmtrc.json/imports.exact-arrays.json"
 ```
 
-Each repository keeps its own oxlint rules. The check finds each import group
-in the array but not its position: an array matches in any order.
+Each repository keeps its own oxlint rules. The import groups match exactly:
+the same groups in the same order, each with the same names.
 
 ### ruff
 
@@ -230,13 +230,15 @@ Renovate skip a newer release and offer the newest release that is old enough.
 `renovate.json` must also contain:
 
 ```json
---8<-- "standards/renovate/_shared/renovate.json/groups.json"
+--8<-- "standards/renovate/_shared/renovate.json/groups.ordered-arrays.json"
 ```
 
 The first rule puts every minor, patch and digest update in one pull request.
 The second rule gives a minor update of a 0.x package its own pull request,
 because a 0.x minor can break. Renovate applies the rules in order, so the
-second rule must come after the first. The check does not look at the order.
+second rule must come after the first, and the check fails when it does not.
+The repository may put its own rules before, between and after them. The
+check also holds each `matchUpdateTypes` to the order written here.
 
 ### poetry
 
@@ -328,6 +330,15 @@ A **bit** is a file in the variant, at the path it has in the repository:
   way; the repository's tables may hold more keys. Every item of a fragment
   array must match some item of the repository's array, in any order. Scalars
   must be equal and of the same type, so `true` does not match `1`.
+- The name of a fragment may change how its arrays match. The change covers
+  every array in the fragment, nested arrays too; tables still match key by
+  key.
+    - `<name>.ordered-arrays.<suffix>`, such as `groups.ordered-arrays.json`:
+      the repository's array must hold the items in the fragment's order. It
+      may hold more items before, between and after them.
+    - `<name>.exact-arrays.<suffix>`, such as `imports.exact-arrays.json`: the
+      repository's array must hold the same number of items, each matching
+      the fragment's item at the same position.
 - A repository's `tsconfig*.json` may hold comments and trailing commas, as
   TypeScript allows. Its fragments here are strict JSON, like every other
   JSON file.

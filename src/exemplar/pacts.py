@@ -1,7 +1,7 @@
 """GLIMPSE pacts: DTOs, protocols, errors. Depends on nothing."""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -27,6 +27,12 @@ class FileBit:
     content: str
 
 
+# How a target array must hold a fragment array's items: `unordered`, each
+# somewhere; `ordered`, each after the one before it; `exact`, those items
+# alone, each at its position.
+type ArrayMatch = Literal["unordered", "ordered", "exact"]
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FragmentBit:
     """A fragment the target file at `path` must contain as a deep subset."""
@@ -34,6 +40,7 @@ class FragmentBit:
     path: PurePosixPath
     fragment: str
     content: Table
+    arrays: ArrayMatch = "unordered"
 
 
 type Bit = FileBit | FragmentBit
