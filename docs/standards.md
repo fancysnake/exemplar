@@ -36,16 +36,17 @@ Required. The workflow that runs the check.
 --8<-- "standards/ci/github/.github/workflows/exemplar.yml"
 ```
 
-`renovate.json` must contain:
+The commit and the version in the `uses` line are the repository's own. The
+check accepts any commit of 40 hexadecimal digits, followed by two spaces and a
+`# v<version>` comment. The zeros above are a placeholder:
+[Adopting exemplar](adopting.md#2-add-the-workflow) shows how to find the
+commit of a release.
 
-```json
---8<-- "standards/ci/github/renovate.json/exemplar.json"
-```
-
-The workflow names exemplar at `@main`, so every repository runs the current
-check. Renovate would pin that reference to a commit, and the file would then
-differ from the standard, so the rule turns Renovate off for exemplar. Every
-repository on this variant holds the rule, on Renovate or not.
+The repository runs the check of that commit, and only that: the workflow at
+the commit runs the action of the same commit. A push to `main` here changes
+nothing in the repository until the repository merges a new pin. Renovate
+proposes one for each release. A repository without Renovate changes the pin
+by hand.
 
 ## docs
 
@@ -323,7 +324,11 @@ category.
 
 A **bit** is a file in the variant, at the path it has in the repository:
 
-- A file is a whole-file bit. The repository's file must equal it.
+- A file is a whole-file bit. The repository's file must equal it. One
+  exception: a reference held at a commit, written
+  `@<commit>  # v<version>` at the end of a line, matches at any commit and
+  version. Renovate updates both in each repository. The commit is 40
+  lowercase hexadecimal digits.
 - A directory named after a TOML, YAML or JSON file holds fragments of that
   file, one per file, each in the same format. The repository's file must
   contain each fragment. Tables match key by key, and nested tables the same

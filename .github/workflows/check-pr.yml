@@ -3,8 +3,8 @@ name: exemplar check (branch)
 
 # The branch's own reusable workflow, called the way repositories call it on
 # `main`. Pull requests only: on a push to main the action keeps the checklist
-# issue, and two runs there race over it. `exemplar.yml` runs `main`'s
-# `check.yml` on every pull request, and that already runs the branch's action,
+# issue, and two runs there race over it. `exemplar.yml` runs the `check.yml`
+# of its pin on every pull request, and that already runs the branch's action,
 # so this run only adds coverage for changes to `check.yml` itself; `changes`
 # keeps it to branches that change it.
 #

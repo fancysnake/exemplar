@@ -1,8 +1,0 @@
-{
-  "packageRules": [
-    {
-      "matchPackageNames": ["fancysnake/exemplar"],
-      "enabled": false
-    }
-  ]
-}

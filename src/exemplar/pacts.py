@@ -21,7 +21,7 @@ type Table = dict[Parsed, Parsed]
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FileBit:
-    """A file the target must hold with exactly this content."""
+    """A file the target must hold with this content, at any commit pin."""
 
     path: PurePosixPath
     content: str

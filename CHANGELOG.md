@@ -17,6 +17,19 @@ and this project adheres to [Semantic Versioning].
 
 ### Changed
 
+- `ci` standard, `github` variant: `.github/workflows/exemplar.yml` must name
+  the shared workflow at a commit with its release in a comment,
+  `check.yml@<commit>  # v<version>`, not at `@main`. The check passes at any
+  commit and version. The line is 108 characters and cannot wrap, so a
+  repository that runs yamllint needs a `line-length` of 108 or more. The
+  shared workflow runs the action of its own commit,
+  so a push to `main` here reaches a repository only when the repository
+  merges a new pin.
+- `ci` standard, `github` variant: `renovate.json` no longer has to turn
+  Renovate off for `fancysnake/exemplar`. Remove that rule, so that Renovate
+  proposes each release.
+- A whole-file bit matches a reference held at a commit,
+  `@<commit>  # v<version>`, at any commit and version.
 - `lint` standard, `oxlint` variant: the `.oxfmtrc.json` import groups must
   be in the standard's order, with no group merged, added or extended. The
   checklist item is now `.oxfmtrc.json ⊇ imports.exact-arrays.json`.

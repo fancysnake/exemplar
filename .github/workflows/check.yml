@@ -16,9 +16,22 @@ jobs:
           persist-credentials: false
       # exemplar checks itself with the action it has checked out, so its pull
       # request knows the categories and variants that pull request adds.
-      # The branch lives here because `exemplar.yml` must match the ci
-      # standard's copy byte for byte.
+      # The branch lives here because `exemplar.yml` is frozen by the ci
+      # standard.
       - if: github.repository == 'fancysnake/exemplar'
         uses: ./
+      # Any other repository gets the action of the commit this file is called
+      # at, so the commit in its `exemplar.yml` fixes all the exemplar code it
+      # runs. The check reads only the paths the standards name, so the extra
+      # directory changes no result.
+      # actionlint 1.7.12 types the `job` context without `workflow_repository`
+      # and `workflow_sha`; read through JSON, `job` is untyped.
       - if: github.repository != 'fancysnake/exemplar'
-        uses: fancysnake/exemplar@main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          repository: ${{ fromJSON(toJSON(job)).workflow_repository }}
+          ref: ${{ fromJSON(toJSON(job)).workflow_sha }}
+          path: .exemplar
+          persist-credentials: false
+      - if: github.repository != 'fancysnake/exemplar'
+        uses: ./.exemplar

@@ -24,7 +24,7 @@ from exemplar.pacts import (
     Section,
     StandardsRepositoryProtocol,
 )
-from exemplar.specs import EXEMPLAR_TOML, PYPROJECT_TOML
+from exemplar.specs import COMMIT_PIN, EXEMPLAR_TOML, PYPROJECT_TOML
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
@@ -107,7 +107,9 @@ class BitCheckService:
                 text = _read(self._repo.read, path)
                 if isinstance(text, _Unread):
                     return text.problem
-                return None if text == content else "differs from the standard"
+                if _unpinned(text) == _unpinned(content):
+                    return None
+                return "differs from the standard"
             case FragmentBit(content=fragment, arrays=arrays):
                 target = _read(self._repo.read_table, path)
                 if isinstance(target, _Unread):
@@ -152,6 +154,10 @@ class AuditService(AuditServiceProtocol):
                 for root in pick.roots
             ),
         )
+
+
+def _unpinned(text: str) -> str:
+    return COMMIT_PIN.sub(r"\1", text)
 
 
 def _bits(category: Category, variant: str) -> tuple[Bit, ...]:
