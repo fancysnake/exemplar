@@ -21,6 +21,22 @@ A variant that lives in a subdirectory takes a table with a `root`;
 Add the files of your `ci` variant as [Standards § ci](standards.md#ci) shows
 them.
 
+The `github` workflow names exemplar at a commit. Replace the placeholder with
+the commit and the version of the newest release. This command prints both:
+
+```bash
+git ls-remote --tags --sort=-v:refname \
+  https://github.com/fancysnake/exemplar 'v*' | head -n 1
+```
+
+For the output `d2fff5e…69f8 refs/tags/v0.4.0`, the line ends in
+`check.yml@d2fff5e…69f8  # v0.4.0`, with the commit in full. The line is 108
+characters long and cannot wrap, so a repository that runs yamllint needs a
+`line-length` of 108 or more. After that,
+Renovate proposes each new release as a pull request. Read what the release
+changes before you merge it: new standards reach the repository only through
+that pull request.
+
 ## 3. Open the pull request
 
 The `exemplar` job prints the checklist in its summary and fails while any

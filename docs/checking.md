@@ -60,15 +60,16 @@ A broken pick checks no bits.
 ## In CI
 
 exemplar is also a GitHub Action, and it ships with its own standards tree. The
-[`ci` standard](standards.md#ci) gives every repository the same workflow, so
-each one is always checked against the current standards:
+[`ci` standard](standards.md#ci) gives every repository the same workflow.
+Each repository holds its own commit of exemplar in it, so each one is checked
+against the standards of that commit:
 
 ```yaml
 --8<-- "standards/ci/github/.github/workflows/exemplar.yml"
 ```
 
-The workflow calls `check.yml` in this repository, which checks the repository
-out and runs the action.
+The workflow calls `check.yml` in this repository at that commit, which checks
+the repository out and runs the action of the same commit.
 
 The action installs its own Python and leaves the job's toolchain alone, then
 runs `exemplar check`. It fails while any item is open. The checklist goes to
@@ -84,8 +85,8 @@ on pushes to `main` and `master` only, so a repository with another default
 branch gets no issue.
 
 These inputs and outputs apply when a workflow calls the action directly. The
-standard workflow takes no inputs, and its file is frozen, so a repository on
-it keeps the defaults.
+standard workflow takes no inputs, and its file is frozen but for the commit,
+so a repository on it keeps the defaults.
 
 | input | default | meaning |
 | --- | --- | --- |

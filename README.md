@@ -12,8 +12,9 @@ live here; each repository picks variants and nothing else.
 - A **variant** is one way to fill a category: docs through `pyproject.toml`
   or through `mise.toml`. A repository may pick several, each under its own
   root directory.
-- A **bit** is one file in a variant. A whole file must match exactly; a
-  fragment must be contained in the repository's file of the same name.
+- A **bit** is one file in a variant. A whole file must match exactly, but for
+  the commit it pins an action to; a fragment must be contained in the
+  repository's file of the same name.
 
 Each repository runs exemplar in its own CI. The run fails while any bit is
 wrong, and keeps one issue in that repository up to date with a checklist of

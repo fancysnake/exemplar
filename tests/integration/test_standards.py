@@ -123,3 +123,28 @@ def test_renovate_group_rules_match_in_order(request, tmp_path, change, passes):
     )
 
     assert (problem is None) == passes
+
+
+@pytest.mark.parametrize(
+    ("reference", "passes"),
+    [
+        (f"{'0' * 40}  # v0.0.0", True),
+        (f"{'5c' * 20}  # v1.2.3", True),
+        ("main", False),
+    ],
+    ids=["as-kept", "a-release", "a-branch"],
+)
+def test_ci_workflow_matches_at_any_commit(request, tmp_path, reference, passes):
+    root = request.config.rootpath / "src/exemplar/standards"
+    (bit,) = FilesystemStandardsRepository(root).read()["ci"].variants["github"].bits
+    workflow = tmp_path / bit.path
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text(
+        bit.content.replace(f"{'0' * 40}  # v0.0.0", reference), encoding="utf-8"
+    )
+
+    problem = BitCheckService(FilesystemRepoRepository(tmp_path)).check(
+        PurePosixPath(), bit
+    )
+
+    assert (problem is None) == passes

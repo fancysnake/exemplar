@@ -51,6 +51,51 @@ def test_bit_is_read_under_its_root():
     )
 
 
+USES = "    uses: owner/repo/.github/workflows/check.yml@"
+PINNED = FileBit(
+    path=PurePosixPath(".github/workflows/check.yml"),
+    content=f"jobs:\n{USES}{'0' * 40}  # v0.0.0\n",
+)
+
+
+@pytest.mark.parametrize(
+    "pin",
+    [f"{'0' * 40}  # v0.0.0", f"{'1f' * 20}  # v1.20.3", f"{'a' * 40}  # v7"],
+    ids=["standard", "release", "major-tag"],
+)
+def test_file_passes_at_any_commit_and_version(pin):
+    assert check([f"jobs:\n{USES}{pin}\n"], bit=PINNED) == (None,)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f"jobs:\n{USES}main\n",
+        f"jobs:\n{USES}v1.2.3\n",
+        f"jobs:\n{USES}{'a' * 40}\n",
+        f"jobs:\n{USES}{'a' * 7}  # v1.2.3\n",
+        f"jobs:\n{USES}{'A' * 40}  # v1.2.3\n",
+        f"jobs:\n{USES}{'a' * 40}  # main\n",
+        f"jobs:\n{USES}{'a' * 40} # v1.2.3\n",
+        f"jobs:\n{USES}{'a' * 40}  # v1.2.3 and more\n",
+        f"jobs:\n{USES.replace('owner', 'other')}{'a' * 40}  # v1.2.3\n",
+    ],
+    ids=[
+        "branch",
+        "tag",
+        "no-version",
+        "short-commit",
+        "upper-case-commit",
+        "branch-comment",
+        "other-spacing",
+        "longer-comment",
+        "other-repository",
+    ],
+)
+def test_file_without_a_commit_and_version_fails(text):
+    assert check([text], bit=PINNED) == ("differs from the standard",)
+
+
 FRAGMENT = {"tool": {"ruff": {"line-length": 88, "select": ["E", "F"]}}}
 
 
