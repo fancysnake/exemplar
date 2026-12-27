@@ -173,7 +173,7 @@ Required. The language the repository is written in.
 
 ## lint
 
-Optional. The linter the repository runs.
+Required. The linter the repository runs.
 
 ### oxlint
 
