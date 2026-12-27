@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning].
 
 ## [Unreleased]
 
+### Changed
+
+- `lint` standard: the category is required. A repository that picks
+  `lint = "none"` fails the check with ``lint: required, cannot pick `none` ``;
+  pick `ruff` or `oxlint`.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added
