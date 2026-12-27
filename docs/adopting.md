@@ -32,8 +32,15 @@ git ls-remote --tags --sort=-v:refname \
 For the output `d2fff5e…69f8 refs/tags/v0.4.0`, the line ends in
 `check.yml@d2fff5e…69f8  # v0.4.0`, with the commit in full. The line is 108
 characters long and cannot wrap, so a repository that runs yamllint needs a
-`line-length` of 108 or more. After that,
-Renovate proposes each new release as a pull request. Read what the release
+`line-length` of 108 or more.
+
+A formatter must leave the workflow alone, because the check compares the file
+with the standard character by character. oxfmt, for one, puts one space before
+the version comment where the standard has two. A repository that formats YAML
+adds `.github/workflows/exemplar.yml` to the ignore list of its formatter:
+`ignorePatterns` in `.oxfmtrc.json`.
+
+After that, Renovate proposes each new release as a pull request. Read what the release
 changes before you merge it: new standards reach the repository only through
 that pull request.
 
