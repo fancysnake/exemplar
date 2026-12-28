@@ -186,6 +186,22 @@ def test_yaml_unparseable_tagged_int_fails_at_its_position(tmp_path, scalar):
         read_table(tmp_path, "ci.yml", f"key: !!int {scalar}\n")
 
 
+@pytest.mark.parametrize(
+    ("tagged", "value"),
+    [
+        (
+            "!!python/name:pymdownx.superfences.fence_code_format",
+            "!!python/name:pymdownx.superfences.fence_code_format ''",
+        ),
+        ("!ENV [SITE_URL, x]", "!ENV [SITE_URL, x]"),
+        ("!!python/object/apply:os.getcwd {}", "!!python/object/apply:os.getcwd {}"),
+    ],
+    ids=["scalar", "sequence", "mapping"],
+)
+def test_yaml_reads_unknown_tag_as_its_text(tmp_path, tagged, value):
+    assert read_table(tmp_path, "mkdocs.yml", f"key: {tagged}\n") == {"key": value}
+
+
 def test_yaml_merges_mapping_under_merge_key(tmp_path):
     table = read_table(tmp_path, "ci.yml", "base: &base {a: 1}\nmerged:\n  <<: *base\n")
 

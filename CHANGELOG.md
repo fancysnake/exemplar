@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning].
   `lint = "none"` fails the check with ``lint: required, cannot pick `none` ``;
   pick `ruff` or `oxlint`.
 
+### Fixed
+
+- A YAML file that holds a tag with no standard meaning is read. A MkDocs
+  config with `!!python/name:` or `!ENV` was reported as `unreadable`. The
+  tagged value reads as its YAML text, and no Python object is built from it.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added
