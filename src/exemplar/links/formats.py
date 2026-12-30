@@ -130,3 +130,12 @@ _resolve(
 )
 _resolve("tag:yaml.org,2002:merge", r"<<", ["<"])
 _YamlLoader.add_constructor("tag:yaml.org,2002:int", _construct_int)
+
+
+# A tag with no constructor reads as its YAML text, tag included, and builds
+# no object: MkDocs configs hold `!!python/name:` and `!ENV` tags.
+def _construct_unknown(_loader: _YamlLoader, node: yaml.Node) -> str:
+    return yaml.serialize(node).strip()
+
+
+_YamlLoader.add_constructor(None, _construct_unknown)
