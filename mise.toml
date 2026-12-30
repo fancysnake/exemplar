@@ -1,9 +1,9 @@
 [tools]
 actionlint = "1.7.12"
-hk = "2.17.0"
-pipx = "1.21.5"
+hk = "2.18.0"
+pipx = "1.22.0"
 "pipx:poetry" = "2.5.3"
-pkl = "0.33.1"
+pkl = "0.33.2"
 python = "3.14.8"
 # actionlint hands every `run:` script to shellcheck.
 shellcheck = "0.12.0"
