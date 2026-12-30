@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning].
 - `lint` standard: the category is required. A repository that picks
   `lint = "none"` fails the check with ``lint: required, cannot pick `none` ``;
   pick `ruff` or `oxlint`.
+- The action installs the dependency versions that `poetry.lock` records at
+  its commit, and checks each download against the hash in the lock file. It
+  installed the newest versions that the ranges in `pyproject.toml` allow, so
+  a new release of a dependency ran in every repository at once. The build
+  backend still comes at its newest version.
 
 ### Fixed
 

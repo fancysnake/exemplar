@@ -1,5 +1,6 @@
 import os
 import subprocess
+import sys
 
 import pytest
 
@@ -57,3 +58,71 @@ def test_keeps_the_checklist_issue(keep, tmp_path, status, issue, calls):
 
 def test_leaves_the_issue_without_a_checklist(keep):
     assert not keep("1", "7", checklist="")
+
+
+LOCK = """
+[[package]]
+name = "plain"
+version = "1.0"
+optional = false
+groups = ["main", "dev"]
+files = [
+    {file = "plain-1.0.whl", hash = "sha256:aa"},
+    {file = "plain-1.0.tar.gz", hash = "sha256:bb"},
+]
+
+[[package]]
+name = "marked"
+version = "2.0"
+optional = false
+groups = ["main"]
+files = [{file = "marked-2.0.whl", hash = "sha256:cc"}]
+markers = "sys_platform == \\"win32\\""
+
+[[package]]
+name = "marked-by-group"
+version = "3.0"
+optional = false
+groups = ["main", "dev"]
+files = [{file = "marked_by_group-3.0.whl", hash = "sha256:dd"}]
+markers = {main = "os_name == \\"nt\\"", dev = "os_name == \\"posix\\""}
+
+[[package]]
+name = "marked-in-dev"
+version = "4.0"
+optional = false
+groups = ["main", "dev"]
+files = [{file = "marked_in_dev-4.0.whl", hash = "sha256:ee"}]
+markers = {dev = "os_name == \\"nt\\""}
+
+[[package]]
+name = "dev-only"
+version = "5.0"
+optional = false
+groups = ["dev"]
+files = [{file = "dev_only-5.0.whl", hash = "sha256:ff"}]
+
+[[package]]
+name = "extra-only"
+version = "6.0"
+optional = true
+groups = ["main"]
+files = [{file = "extra_only-6.0.whl", hash = "sha256:00"}]
+"""
+
+
+def test_lists_the_main_group_of_the_lock_file(request, tmp_path):
+    lock = tmp_path / "poetry.lock"
+    lock.write_text(LOCK)
+    script = request.config.rootpath / "action" / "requirements.py"
+
+    done = subprocess.run(
+        [sys.executable, script, lock], check=True, capture_output=True, text=True
+    )
+
+    assert done.stdout.splitlines() == [
+        "plain==1.0 --hash=sha256:aa --hash=sha256:bb",
+        'marked==2.0 ; sys_platform == "win32" --hash=sha256:cc',
+        'marked-by-group==3.0 ; os_name == "nt" --hash=sha256:dd',
+        "marked-in-dev==4.0 --hash=sha256:ee",
+    ]
